@@ -119,3 +119,18 @@ def test_twist_from_poses_in_the_body_frame():
     assert w == pytest.approx((0.0, 0.0, 1.0), abs=1e-3)
     v, w = est.update(5.0, (0, 0, 0), R1)  # long gap: reset, not a huge jump
     assert v == (0.0, 0.0, 0.0)
+
+
+def test_to_bgr_swaps_channels():
+    import numpy as np
+    rgb = bytes([10, 20, 30, 40, 50, 60])
+    out = cv.to_bgr(rgb, 2, 1, 6, 'rgb8')
+    assert out.shape == (1, 2, 3)
+    assert out[0, 0].tolist() == [30, 20, 10]
+    assert np.array_equal(cv.to_bgr(bytes([30, 20, 10, 60, 50, 40]), 2, 1, 6, 'bgr8'), out)
+
+
+def test_fit_width_only_scales_down():
+    assert cv.fit_width(1920, 1080, 640) == (640, 360)
+    assert cv.fit_width(320, 240, 640) == (320, 240)
+    assert cv.fit_width(1000, 1001, 0) == (1000, 1001)

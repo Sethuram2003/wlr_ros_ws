@@ -25,6 +25,7 @@ setup(
         'console_scripts': [
             'phone_bridge = wlr01_phone_bridge.node:main',
             'phone_demo = wlr01_phone_bridge.demo:main',
+            'display_stream = wlr01_phone_bridge.display_stream:main',
         ],
     },
 )

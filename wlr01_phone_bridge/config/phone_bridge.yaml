@@ -11,3 +11,4 @@ phone_bridge:
     reconnect_period: 2.0    # s
     tts_rate: 0.5            # tts/say speaking speed, 0..1
     log_period: 10.0         # s between "per second" summaries in the log (0 = off)
+    display_jpeg_quality: 85    # display/image_raw is sent to the phone as JPEG (0 = raw pixels)

@@ -19,3 +19,8 @@ def test_bare_assignment_and_existing_ros_section():
 def test_unknown_names_left_alone():
     argv = ['x', 'foo:=1', '-p', 'bar:=2']
     assert shorthand_args(argv) == argv
+
+
+def test_other_parameter_names():
+    names = ('source', 'fps')
+    assert shorthand_args(['d', 'source:=0', 'fps:=30'], names) == ['d', '--ros-args', '-p', 'source:=0', '-p', 'fps:=30']

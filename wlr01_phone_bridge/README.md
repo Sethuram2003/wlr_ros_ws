@@ -94,8 +94,33 @@ ros2 topic pub --once /iphone/torch/level std_msgs/Float32 "{data: 0.5}"
 
 - `display/image`: a CompressedImage (JPEG or PNG), shown full screen. A camera topic works directly:
   `ros2 run topic_tools relay /iphone/camera/front/image/compressed /iphone/display/image`.
-- `display/image_raw`: a sensor_msgs/Image (rgb8, bgr8, rgba8, bgra8, mono8).
+- `display/image_raw`: a sensor_msgs/Image (rgb8, bgr8, rgba8, bgra8, mono8). With OpenCV installed the node
+  sends it to the phone as JPEG (`display_jpeg_quality`, 85), so raw camera topics are fine over Wi-Fi.
 - On the phone, a long-press hides the picture until the next one arrives.
+
+### Live video on the phone's screen
+
+`display_stream` sends video at a steady rate, scaled down and JPEG-compressed, always the newest frame, so the
+screen keeps up even when the source is faster than the link. The phone also skips straight to the newest frame
+if pictures arrive faster than it can draw them.
+
+```bash
+ros2 run wlr01_phone_bridge display_stream                             # moving test picture (try this first)
+ros2 run wlr01_phone_bridge display_stream source:=/camera/image_raw   # any Image or CompressedImage topic
+ros2 run wlr01_phone_bridge display_stream source:=0                   # webcam /dev/video0
+ros2 run wlr01_phone_bridge display_stream source:=$HOME/clip.mp4      # video file, looped
+ros2 run wlr01_phone_bridge display_stream source:=0 fps:=30 width:=720 quality:=70
+```
+
+`namespace` (iphone), `fps` (15), `width` (640 px; 0 = keep), `quality` (80). About 50 KB a frame at 640 px:
+15 fps is under 1 MB/s; over Tailscale or busy Wi-Fi keep 10-15 fps, over USB 30 fps is easy.
+
+From your own node, publish `sensor_msgs/CompressedImage` (format `jpeg`) on `/iphone/display/image`:
+
+```python
+ok, jpg = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+pub.publish(CompressedImage(format='jpeg', data=jpg.tobytes()))
+```
 - `audio/play`: an AudioChunk of S16LE PCM, played back to back.
 
 ## Frames
@@ -117,7 +142,7 @@ with the fastest round trip; the log shows the uncertainty (`clock ±… ms`).
 
 See `config/phone_bridge.yaml`: `transport`, `host`, `port`, `phone` (which phone if several), `namespace`
 (override), `publish_tf`, `publish_pointcloud`, `pointcloud_stride`, `reconnect_period`, `tts_rate`,
-`log_period`.
+`log_period`, `display_jpeg_quality`.
 
 ## Wire protocol
 

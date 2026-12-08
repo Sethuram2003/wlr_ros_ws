@@ -200,6 +200,19 @@ def to_rgba(data: bytes, width: int, height: int, step: int, encoding: str) -> b
     return np.ascontiguousarray(px).tobytes()
 
 
+def to_bgr(data: bytes, width: int, height: int, step: int, encoding: str) -> np.ndarray:
+    """A sensor_msgs/Image as an H x W x 3 BGR array (what OpenCV encodes)."""
+    rgba = np.frombuffer(to_rgba(data, width, height, step, encoding), dtype=np.uint8).reshape(height, width, 4)
+    return np.ascontiguousarray(rgba[:, :, [2, 1, 0]])
+
+
+def fit_width(width: int, height: int, max_width: int) -> tuple[int, int]:
+    """Size scaled down (never up) so the width is at most max_width; even numbers."""
+    if max_width <= 0 or width <= max_width:
+        return width, height
+    return max_width, max(2, round(height * max_width / width / 2) * 2)
+
+
 # MARK: ARKit
 
 def arkit_pose(m16):

@@ -20,6 +20,11 @@ import time
 
 import rclpy
 import rclpy.executors
+
+try:  # optional: raw display images are sent as JPEG when OpenCV is there (10-20x less data)
+    import cv2
+except ImportError:
+    cv2 = None
 from builtin_interfaces.msg import Time
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped, TwistStamped
@@ -74,6 +79,7 @@ class PhoneBridge(Node):
         self.declare_parameter('pointcloud_stride', 2)
         self.declare_parameter('reconnect_period', 2.0)
         self.declare_parameter('tts_rate', 0.5)
+        self.declare_parameter('display_jpeg_quality', 85)  # display/image_raw sent as JPEG (0 = send raw pixels)
         self.declare_parameter('log_period', 10.0)  # seconds between rate summaries (0 = off)
 
         self._pub_qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
@@ -308,6 +314,10 @@ class PhoneBridge(Node):
             m.orientation.x, m.orientation.y, m.orientation.z, m.orientation.w = orientation
             m.orientation_covariance = [1e-3, 0.0, 0.0, 0.0, 1e-3, 0.0, 0.0, 0.0, 1e-1]  # yaw drifts: no compass
         m.angular_velocity.x, m.angular_velocity.y, m.angular_velocity.z = (float(v) for v in w)
+        # typical phone IMU noise at 100 Hz: gyro ~0.003 rad/s, accelerometer ~0.02 m/s^2 (1 sigma), so filters
+        # such as robot_localization get a usable weight instead of "unknown" (all zeros)
+        m.angular_velocity_covariance = [1e-5, 0.0, 0.0, 0.0, 1e-5, 0.0, 0.0, 0.0, 1e-5]
+        m.linear_acceleration_covariance = [4e-4, 0.0, 0.0, 0.0, 4e-4, 0.0, 0.0, 0.0, 4e-4]
         a = convert.linear_acceleration(g, ua)
         m.linear_acceleration.x, m.linear_acceleration.y, m.linear_acceleration.z = a
         self._pub(Imu, 'imu/data').publish(m)
@@ -486,7 +496,14 @@ class PhoneBridge(Node):
         self._send({'t': 'display_image', 'format': m.format}, bytes(m.data))
 
     def _display_raw(self, m: Image) -> None:
+        quality = int(self.get_parameter('display_jpeg_quality').value)
         try:
+            if cv2 is not None and quality > 0:
+                bgr = convert.to_bgr(bytes(m.data), m.width, m.height, m.step, m.encoding)
+                ok, jpg = cv2.imencode('.jpg', bgr, [cv2.IMWRITE_JPEG_QUALITY, min(quality, 100)])
+                if ok:
+                    self._send({'t': 'display_image', 'format': 'jpeg'}, jpg.tobytes())
+                    return
             rgba = convert.to_rgba(bytes(m.data), m.width, m.height, m.step, m.encoding)
         except ValueError as e:
             self.get_logger().warning(f'display/image_raw: {e}', throttle_duration_sec=5.0)
