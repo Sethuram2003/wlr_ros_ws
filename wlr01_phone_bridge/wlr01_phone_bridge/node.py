@@ -4,6 +4,8 @@
     ros2 run wlr01_phone_bridge phone_bridge --ros-args -p host:=192.168.1.23 # Wi-Fi, by address
     ros2 run wlr01_phone_bridge phone_bridge --ros-args -p transport:=usb     # USB cable only
 
+The short form `phone_bridge host:=192.168.1.23` (or `-p host:=...` without --ros-args) works too.
+
 Topics are /<namespace>/... with the namespace set in the app (or the `namespace` parameter). What the app has
 switched on is published; outputs switched on in the app (display, speaker, haptics, flashlight) are subscribed.
 """
@@ -32,6 +34,7 @@ from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 from wlr01_phone_msgs.msg import AudioChunk, Haptic, Touch, TouchPoint
 
 from . import convert, discovery, usbmux
+from .cli import shorthand_args
 from .protocol import DEFAULT_PORT, PROTOCOL_VERSION, ClockSync, FrameReader, ProtocolError, encode
 
 CAMERA_IDS = ('back_wide', 'back_ultra', 'back_tele', 'front', 'back_lidar', 'front_truedepth', 'arkit')
@@ -157,10 +160,14 @@ class PhoneBridge(Node):
                 phones = [p for p in phones if p['name'] == phone]
             if not phones:
                 raise ConnectError('No phone found on the network: open the WLR-01 app on the same Wi-Fi, or give '
-                                   'its address with -p host:=<ip> (shown in the app). Discovery needs '
-                                   'python3-zeroconf.')
+                                   'its address: phone_bridge --ros-args -p host:=<ip> (shown in the app). Finding it '
+                                   'needs the same Wi-Fi (not a VPN) and python3-zeroconf.')
             host, port = phones[0]['host'], phones[0]['port']
-        sock = socket.create_connection((host, port), timeout=5.0)
+        try:
+            sock = socket.create_connection((host, port), timeout=5.0)
+        except OSError as e:
+            raise ConnectError(f'Cannot reach the phone at {host}:{port} ({e.strerror or e}): is the app open on '
+                               'the screen, and is this the address it shows?') from e
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         return sock, f'Wi-Fi ({host}:{port})'
 
@@ -541,7 +548,8 @@ def _cloud(header: Header, pts) -> PointCloud2:
 
 
 def main(args=None) -> None:
-    rclpy.init(args=args)
+    import sys
+    rclpy.init(args=shorthand_args(list(sys.argv if args is None else args)))
     node = PhoneBridge()
     try:
         rclpy.spin(node)

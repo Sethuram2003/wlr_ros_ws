@@ -36,6 +36,7 @@ first time, iOS asks to allow devices on the local network: allow it.
 | Wi-Fi, by address (shown in the app) | `ros2 run wlr01_phone_bridge phone_bridge --ros-args -p host:=192.168.1.23` |
 | USB cable only | `ros2 run wlr01_phone_bridge phone_bridge --ros-args -p transport:=usb` |
 | With the config file | `ros2 launch wlr01_phone_bridge phone_bridge.launch.py host:=192.168.1.23` |
+| Over Tailscale (computer not on the phone's Wi-Fi) | `ros2 run wlr01_phone_bridge phone_bridge host:=100.x.y.z` (the "Tailscale" address in the app) |
 
 **USB on Linux:** plug in the phone, unlock it, tap *Trust*, then run `idevicepair pair` once. If the node reports
 that usbmuxd is not running, start it with `sudo systemctl start usbmuxd` (or run `sudo usbmuxd -f` in a
