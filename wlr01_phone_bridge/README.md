@@ -45,7 +45,8 @@ terminal). On macOS usbmuxd is built in.
 discovery between devices, or even all traffic between them. Then give the address with `host:=`, or use the
 phone's hotspot (the app lists the hotspot address too), or use USB.
 
-The app's connection card turns green when the node connects. Then switch things on in the app and check:
+The app's home screen shows the computer as connected. Choose what to stream in the app's Settings, press
+**Start streaming** on the home screen, then check:
 
 ```bash
 ros2 topic list
@@ -56,8 +57,8 @@ ros2 run wlr01_phone_bridge phone_demo        # drives display, speaker, haptics
 
 ## Topics
 
-Names are relative to the namespace set in the app (default `iphone`). A topic appears once the phone sends its
-first message.
+Names are relative to the device name set in the app (Settings › Connection, default `iphone`). A topic appears
+once the phone sends its first message, which happens only while **Start streaming** is on.
 
 | App switch | Topic | Type |
 |---|---|---|
@@ -78,7 +79,7 @@ Camera ids: `back_wide`, `back_ultra`, `back_tele`, `front`, `back_lidar` (wide 
 
 The point cloud is computed only while something subscribes to it (`pointcloud_stride` thins it).
 
-### Outputs (switch them on in the app first)
+### Outputs (switch them on in the app's Settings, then Start streaming)
 
 ```bash
 ros2 topic pub --once /iphone/display/text std_msgs/String "{data: 'Hello'}"

@@ -73,7 +73,7 @@ class PhoneBridge(Node):
         self.declare_parameter('tts_rate', 0.5)
         self.declare_parameter('log_period', 10.0)  # seconds between rate summaries (0 = off)
 
-        self._qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
+        self._pub_qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
         self._send_lock = threading.Lock()
         self._state_lock = threading.RLock()
         self._sock: socket.socket | None = None
@@ -81,7 +81,7 @@ class PhoneBridge(Node):
         self._enabled: set[str] = set()
         self._pubs: dict[str, object] = {}
         self._subs: dict[str, object] = {}
-        self._clock = ClockSync()
+        self._time_sync = ClockSync()
         self._orientation = OrientationTracker()
         self._twist = convert.TwistEstimator()
         self._tracking = ''
@@ -168,7 +168,7 @@ class PhoneBridge(Node):
         sock.settimeout(5.0)  # the phone answers pings every second: silence means the link is gone
         with self._send_lock:
             self._sock = sock
-        self._clock = ClockSync()
+        self._time_sync = ClockSync()
         self._send({'t': 'hello', 'protocol': PROTOCOL_VERSION, 'node': f'{self.get_name()} @ {socket.gethostname()}'})
         self._ping()
         reader = FrameReader()
@@ -211,7 +211,7 @@ class PhoneBridge(Node):
         received = self._now()
         if t == 'pong':
             if isinstance(h.get('host'), (int, float)) and isinstance(h.get('phone'), (int, float)):
-                self._clock.add(float(h['host']), float(h['phone']), received)
+                self._time_sync.add(float(h['host']), float(h['phone']), received)
             return
         if t == 'hello':
             self._hello(h)
@@ -224,7 +224,7 @@ class PhoneBridge(Node):
         handler = getattr(self, f'_on_{t}', None)
         if handler is None:
             return
-        stamp = self._clock.to_host(h.get('stamp'), received)
+        stamp = self._time_sync.to_host(h.get('stamp'), received)
         key = t if t not in ('image', 'depth') else f'{t}/{h.get("id")}'
         self._counts[key] = self._counts.get(key, 0) + 1
         try:
@@ -249,7 +249,10 @@ class PhoneBridge(Node):
             self._enabled = set(h.get('enabled') or [])
             self._set_outputs(self._enabled)
         device = h.get('device') or {}
-        on = ', '.join(sorted(self._enabled)) or 'nothing yet (switch things on in the app)'
+        if h.get('streaming') is False:
+            on = 'nothing: press Start streaming in the app'
+        else:
+            on = ', '.join(sorted(self._enabled)) or 'nothing (switch things on in the app settings)'
         who = f'{device["name"]} ({device.get("model", "?")}, {device.get("system", "")}) · ' if device.get('name') else ''
         self.get_logger().info(f'{who}topics under /{ns} · on: {on}')
 
@@ -263,7 +266,7 @@ class PhoneBridge(Node):
                 pub = self._pubs.get(relative)
                 if pub is None:
                     topic = relative if relative.startswith('/') else f'/{self._ns}/{relative}'
-                    pub = self.create_publisher(msg_type, topic, self._qos)
+                    pub = self.create_publisher(msg_type, topic, self._pub_qos)
                     self._pubs[relative] = pub
         return pub
 
@@ -504,7 +507,7 @@ class PhoneBridge(Node):
             return
         period = float(self.get_parameter('log_period').value)
         rates = ', '.join(f'{k} {n / period:.1f}' for k, n in sorted(counts.items()))
-        rtt = self._clock.round_trip
+        rtt = self._time_sync.round_trip
         sync = f' · clock ±{rtt * 500:.1f} ms' if rtt is not None else ''
         self.get_logger().info(f'Per second: {rates}{sync}')
 
