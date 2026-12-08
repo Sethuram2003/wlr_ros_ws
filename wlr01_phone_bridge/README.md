@@ -36,7 +36,6 @@ first time, iOS asks to allow devices on the local network: allow it.
 | Wi-Fi, by address (shown in the app) | `ros2 run wlr01_phone_bridge phone_bridge --ros-args -p host:=192.168.1.23` |
 | USB cable only | `ros2 run wlr01_phone_bridge phone_bridge --ros-args -p transport:=usb` |
 | With the config file | `ros2 launch wlr01_phone_bridge phone_bridge.launch.py host:=192.168.1.23` |
-| Over Tailscale (computer not on the phone's Wi-Fi) | `ros2 run wlr01_phone_bridge phone_bridge host:=100.x.y.z` (the "Tailscale" address in the app) |
 
 **USB on Linux:** plug in the phone, unlock it, tap *Trust*, then run `idevicepair pair` once. If the node reports
 that usbmuxd is not running, start it with `sudo systemctl start usbmuxd` (or run `sudo usbmuxd -f` in a
@@ -113,7 +112,7 @@ ros2 run wlr01_phone_bridge display_stream source:=0 fps:=30 width:=720 quality:
 ```
 
 `namespace` (iphone), `fps` (15), `width` (640 px; 0 = keep), `quality` (80). About 50 KB a frame at 640 px:
-15 fps is under 1 MB/s; over Tailscale or busy Wi-Fi keep 10-15 fps, over USB 30 fps is easy.
+15 fps is under 1 MB/s; over busy Wi-Fi keep 10-15 fps, over USB 30 fps is easy.
 
 From your own node, publish `sensor_msgs/CompressedImage` (format `jpeg`) on `/iphone/display/image`:
 
