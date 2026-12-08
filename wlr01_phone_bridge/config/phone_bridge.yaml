@@ -1,0 +1,13 @@
+phone_bridge:
+  ros__parameters:
+    transport: auto          # auto (USB if plugged in, else find it on Wi-Fi) | wifi | usb
+    host: ""                 # phone address for Wi-Fi, e.g. 192.168.1.23 (shown in the app); empty = find it
+    port: 5678               # as in the app's settings
+    phone: ""                # several phones: the namespace (Wi-Fi) or UDID start (USB) of the one to use
+    namespace: ""            # empty = the namespace set in the app
+    publish_tf: true         # static TFs of the phone's frames, and odom -> link from ARKit
+    publish_pointcloud: true # depth/<camera>/points, computed only while something subscribes
+    pointcloud_stride: 2     # every 2nd pixel
+    reconnect_period: 2.0    # s
+    tts_rate: 0.5            # tts/say speaking speed, 0..1
+    log_period: 10.0         # s between "per second" summaries in the log (0 = off)
